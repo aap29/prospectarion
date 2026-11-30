@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#140b22">
+<title>MUSIC LIVE STUDIO 360°</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* MUSIC LIVE STUDIO 360° — Fase 1 (MVP de gravação). Nome provisório.
+   Visual: mesa de som no escuro — fundo ameixa, LED vermelho de REC, medidor ciano, marca magenta. */
+:root{color-scheme:dark;--bg:#140b22;--bg2:#1d1130;--panel:#21143a;--line:rgba(255,255,255,.12);--ink:#f6f1ff;--mut:#b7a9d3;--rec:#ff3b3b;--cy:#2ee6d6;--mag:#ff2d95;--amb:#ffc23a;--ok:#3ee08f;--bad:#ff6b7d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+body{background:radial-gradient(900px 500px at 85% -10%,#3b1257 0,transparent 60%),var(--bg);min-height:100vh;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;letter-spacing:.3px;line-height:1.05;margin:0 0 10px}
+h2{font-size:30px}h3{font-size:22px}
+.top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) max(4vw,14px) 10px;background:rgba(20,11,34,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand b{display:block;font:700 22px/1 "Barlow Condensed",sans-serif;letter-spacing:.5px}.brand small{color:var(--mut);font-size:12px}
+.led{width:14px;height:14px;border-radius:50%;background:var(--rec);box-shadow:0 0 12px var(--rec);flex:none}
+main{max-width:1100px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+button,select,input,textarea{font:inherit}
+.btn{min-height:48px;padding:0 18px;border-radius:14px;border:0;background:var(--mag);color:#fff;font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.g{background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--ink);font-weight:600}
+.btn.s{min-height:40px;padding:0 12px;font-size:14px}
+.btn.cy{background:var(--cy);color:#05231f}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,.tile:focus-visible{outline:3px solid var(--cy);outline-offset:2px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.tile{display:flex;flex-direction:column;justify-content:flex-end;gap:4px;min-height:120px;padding:16px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);text-align:left;cursor:pointer}
+.tile b{font:700 26px/1 "Barlow Condensed",sans-serif}.tile span{color:var(--mut);font-size:14px}
+.tile.r1{background:linear-gradient(140deg,#ff3b3b,#b3124f)}.tile.r2{background:linear-gradient(140deg,#ff2d95,#6b1fb3)}.tile.r3{background:linear-gradient(140deg,#1fb3a6,#3b2a9e)}
+.tile.r1 span,.tile.r2 span,.tile.r3 span{color:#ffe9f3}
+.tile .ic{width:34px;height:34px;margin-bottom:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.soon{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+.soon div{border:1px dashed var(--line);border-radius:14px;padding:10px 12px;color:var(--mut);font-size:14px}
+.soon b{display:block;color:var(--ink);font-weight:600}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0 4px}
+select,input,textarea{width:100%;min-height:48px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px}
+select option{background:#1d1130}
+textarea{min-height:260px;font:14px/1.45 ui-monospace,Menlo,monospace}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;border-bottom:1px solid var(--line)}
+.sw input{width:24px;min-height:24px;accent-color:var(--mag);flex:none}
+.note{font-size:13px;color:var(--mut)}
+.chip{display:inline-block;font-size:12px;padding:2px 9px;border-radius:20px;background:rgba(46,230,214,.14);color:var(--cy);margin:2px 4px 2px 0;white-space:nowrap}
+.chip.ok{background:rgba(62,224,143,.14);color:var(--ok)}.chip.bad{background:rgba(255,107,125,.15);color:var(--bad)}.chip.amb{background:rgba(255,194,58,.15);color:var(--amb)}
+.banner{border-radius:14px;padding:12px 14px;margin-bottom:14px;background:rgba(255,194,58,.12);border:1px solid rgba(255,194,58,.35)}
+/* gravação */
+.rec-wrap{display:grid;gap:14px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+@media(max-width:760px){.rec-wrap{grid-template-columns:minmax(0,1fr)}}
+.preview{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center;color:var(--mut);border:1px solid var(--line)}
+.preview video{width:100%;height:100%;object-fit:contain}
+.preview.audio{aspect-ratio:auto;min-height:150px;background:linear-gradient(180deg,#1a0f2c,#0d0717)}
+.timer{font:700 clamp(56px,14vw,88px)/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;text-align:center}
+.timer.on{color:var(--rec)}
+.meter{display:grid;gap:6px;margin:10px 0}
+.meter div{display:grid;grid-template-columns:18px minmax(0,1fr);gap:8px;align-items:center;font-size:12px;color:var(--mut)}
+.meter i{display:block;height:14px;border-radius:7px;background:rgba(255,255,255,.07);overflow:hidden;position:relative}
+.meter i b{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--cy) 0 70%,var(--amb) 70% 88%,var(--rec) 88%);transition:width 60ms linear}
+.meter .db{display:block;font-variant-numeric:tabular-nums;text-align:right;font-size:13px;color:var(--mut)}
+.db.clip{color:var(--rec);font-weight:700}
+.recbtn{display:block;margin:14px auto 6px;width:104px;height:104px;border-radius:50%;border:6px solid #fff;background:var(--rec);color:#fff;font:700 20px "Barlow Condensed",sans-serif;cursor:pointer;box-shadow:0 0 30px rgba(255,59,59,.45)}
+.recbtn.on{border-radius:28px;background:#fff;color:var(--rec)}
+.recbtn:disabled{opacity:.4}
+.info{font-size:14px;color:var(--mut)}
+.info b{color:var(--ink);font-weight:600}
+/* lista */
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.item{padding:14px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.item input{min-height:42px;font-weight:600}
+.meta{font-size:13px;color:var(--mut);margin-top:6px}
+.meta span{white-space:nowrap;margin-right:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--mut);font-weight:600}
+.scroll{overflow-x:auto}
+.t-row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.t-row input{grid-column:1/-1;min-height:40px;font-size:14px}
+@media(max-width:480px){.t-row{grid-template-columns:minmax(0,1fr)}}
+#modal{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;background:rgba(5,0,12,.78)}
+#modal .box{width:min(620px,100%);max-height:90vh;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:18px}
+#modal video,#modal audio{width:100%;margin-top:8px;border-radius:12px;background:#000}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#fff;color:#140b22;font-weight:700;padding:10px 18px;border-radius:30px;display:none;z-index:40;max-width:92vw;text-align:center}
+.prog{height:8px;border-radius:4px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:10px}.prog b{display:block;height:100%;width:0;background:var(--cy)}
+@media(prefers-reduced-motion:reduce){.meter i b{transition:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <button class="btn s g" id="back" hidden onclick="A.voltar()" aria-label="Voltar para o início">Voltar</button>
+  <span class="led" aria-hidden="true"></span>
+  <div class="brand"><b>MUSIC LIVE STUDIO 360°</b><small>Nome provisório · Fase 1: gravação</small></div>
+</header>
+<main id="app"></main>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="mbox"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+/* ============ utilidades ============ */
+const VERSAO='1.0.0';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const fdur=s=>{if(!isFinite(s)||s<0)return'—';s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${pad(m)}:${pad(x)}`:`${m}:${pad(x)}`};
+const fsize=b=>!b?'—':b<1048576?(b/1024).toFixed(0)+' KB':b<1073741824?(b/1048576).toFixed(1)+' MB':(b/1073741824).toFixed(2)+' GB';
+const fdata=t=>{const d=new Date(t);return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3200)};
+const modal=h=>{$('#mbox').innerHTML=h;$('#modal').style.display='grid'};
+const fechar=()=>{const v=$('#mbox video,#mbox audio');if(v){v.pause();URL.revokeObjectURL(v.src)}$('#modal').style.display='none'};
+const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const ICON={
+  mic:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  cam:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>',
+  av:'<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="12" height="10" rx="2"/><path d="M14 11l4-2.5v7L14 13"/><path d="M20 6v12"/><path d="M22.5 9v6"/></svg>'
+};
+
+/* ============ configurações ============ */
+const CFG0={audio:{deviceId:'',label:'',ec:false,ns:false,agc:false,ch:2,bits:24,sr:48000,kbps:192},video:{facing:'environment',res:'1080',fps:30,fmt:'mp4',q:'alta'}};
+let cfg=LS.get('mls360_cfg',null)||JSON.parse(JSON.stringify(CFG0));
+cfg.audio=Object.assign({},CFG0.audio,cfg.audio);cfg.video=Object.assign({},CFG0.video,cfg.video);
+const saveCfg=()=>LS.set('mls360_cfg',cfg);
+const RES={'720':[1280,720],'1080':[1920,1080],'2160':[3840,2160]};
+const QUAL={padrao:[6e6,128e3],alta:[10e6,192e3],maxima:[16e6,256e3]};
+const audioConstraints=(externa)=>{const a=cfg.audio,c={echoCancellation:a.ec,noiseSuppression:a.ns,autoGainControl:a.agc,channelCount:{ideal:a.ch},sampleRate:{ideal:a.sr}};if(externa&&a.deviceId)c.deviceId={exact:a.deviceId};return c};
+const videoConstraints=()=>{const[w,h]=RES[cfg.video.res];return{facingMode:{ideal:cfg.video.facing},width:{ideal:w},height:{ideal:h},frameRate:{ideal:cfg.video.fps}}};
+const MIMES={mp4:['video/mp4;codecs=avc1.640028,mp4a.40.2','video/mp4;codecs=avc1.42E01F,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4'],webm:['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm']};
+const pickMime=()=>{if(typeof MediaRecorder==='undefined')return'';const ord=cfg.video.fmt==='mp4'?[...MIMES.mp4,...MIMES.webm]:[...MIMES.webm,...MIMES.mp4];return ord.find(m=>MediaRecorder.isTypeSupported(m))||''};
+const fmtDe=m=>/mp4/.test(m)?'MP4':/webm/.test(m)?'WEBM':'?';
+
+/* ============ banco local (IndexedDB) ============ */
+let dbp;
+const db=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('mls360',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('meta',{keyPath:'id'});d.createObjectStore('chunks',{keyPath:['rid','seq']});d.createObjectStore('files',{keyPath:'id'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=async(st,mode,fn)=>{const d=await db();return new Promise((res,rej)=>{const t=d.transaction(st,mode),r=fn(t.objectStore(st));let out;if(r)r.onsuccess=()=>{out=r.result};t.oncomplete=()=>res(out);t.onerror=t.onabort=()=>rej(t.error||new Error('IndexedDB'))})};
+const put=(st,v)=>tx(st,'readwrite',s=>s.put(v));
+const get=(st,k)=>tx(st,'readonly',s=>s.get(k));
+const all=st=>tx(st,'readonly',s=>s.getAll());
+const del=(st,k)=>tx(st,'readwrite',s=>s.delete(k));
+const rng=rid=>IDBKeyRange.bound([rid,0],[rid,Infinity]);
+const chunksDe=rid=>tx('chunks','readonly',s=>s.getAll(rng(rid)));
+const apagaChunks=rid=>tx('chunks','readwrite',s=>s.delete(rng(rid)));
+
+/* ============ WAV ============ */
+function wavHeader(bytes,sr,ch,bits){const b=new ArrayBuffer(44),v=new DataView(b),w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))},ba=ch*bits/8;
+  w(0,'RIFF');v.setUint32(4,36+bytes,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ba,true);v.setUint16(32,ba,true);v.setUint16(34,bits,true);w(36,'data');v.setUint32(40,bytes,true);return b}
+function toPCM(chs,bits){const n=chs[0].length,C=chs.length,bps=bits/8,out=new ArrayBuffer(n*C*bps),dv=new DataView(out);let o=0;
+  for(let i=0;i<n;i++)for(let c=0;c<C;c++){const x=Math.max(-1,Math.min(1,chs[c][i]));
+    if(bits===16){dv.setInt16(o,x<0?x*32768:x*32767,true);o+=2}
+    else{const y=Math.round(x<0?x*8388608:x*8388607);dv.setUint8(o,y&255);dv.setUint8(o+1,(y>>8)&255);dv.setUint8(o+2,(y>>16)&255);o+=3}}
+  return out}
+function lerWav(buf){const v=new DataView(buf),s=(o,n)=>String.fromCharCode(...new Uint8Array(buf,o,n));if(s(0,4)!=='RIFF'||s(8,4)!=='WAVE')throw new Error('Cabeçalho WAV inválido');
+  let o=12,fmt=null,data=null;while(o+8<=buf.byteLength){const id=s(o,4),sz=v.getUint32(o+4,true);if(id==='fmt ')fmt={ch:v.getUint16(o+10,true),sr:v.getUint32(o+12,true),bits:v.getUint16(o+22,true)};if(id==='data'){data={o:o+8,n:Math.min(sz,buf.byteLength-o-8)};break}o+=8+sz+(sz&1)}
+  if(!fmt||!data)throw new Error('WAV sem dados');return{...fmt,...data}}
+
+/* ============ gravador WAV (AudioWorklet) ============ */
+const WORKLET=`class R extends AudioWorkletProcessor{constructor(){super();this.n=4096;this.b=null;this.i=0;this.port.onmessage=()=>{if(this.b&&this.i){this.port.postMessage(this.b.map(a=>a.slice(0,this.i)));this.i=0}this.port.postMessage('done')}}
+process(inp){const x=inp[0];if(!x||!x.length)return true;if(!this.b)this.b=x.map(()=>new Float32Array(this.n));const L=x[0].length;for(let c=0;c<this.b.length;c++)this.b[c].set(x[c]||x[0],this.i);this.i+=L;if(this.i>=this.n){this.port.postMessage(this.b.map(a=>a.slice(0,this.i)));this.i=0}return true}}
+registerProcessor('mls-rec',R);`;
+let workletURL=null;
+async function gravadorWav(track,meta,onLevel){
+  const st=track.getSettings();let ctx;
+  try{ctx=new AudioContext({sampleRate:st.sampleRate||cfg.audio.sr,latencyHint:'interactive'})}catch(e){ctx=new AudioContext()}
+  await ctx.resume();
+  workletURL=workletURL||URL.createObjectURL(new Blob([WORKLET],{type:'text/javascript'}));
+  await ctx.audioWorklet.addModule(workletURL);
+  const C=cfg.audio.ch,bits=cfg.audio.bits,src=ctx.createMediaStreamSource(new MediaStream([track]));
+  const node=new AudioWorkletNode(ctx,'mls-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:C,channelCountMode:'explicit',channelInterpretation:'speakers'});
+  const mudo=ctx.createGain();mudo.gain.value=0;src.connect(node);node.connect(mudo);mudo.connect(ctx.destination);
+  Object.assign(meta,{sr:ctx.sampleRate,ch:C,bits,formato:'WAV',mime:'audio/wav'});
+  let pend=[],frames=0,bytes=0,seq=0,q=Promise.resolve(),fim;const feito=new Promise(r=>fim=r);
+  node.port.onmessage=e=>{if(e.data==='done'){fim();return}pend.push(e.data);if(onLevel)onLevel(e.data)};
+  const flush=async()=>{if(!pend.length)return;const p=pend;pend=[];const n=p.reduce((s,a)=>s+a[0].length,0);
+    const chs=[];for(let c=0;c<C;c++){const o=new Float32Array(n);let k=0;for(const a of p){o.set(a[c]||a[0],k);k+=a[0].length}chs.push(o)}
+    const buf=toPCM(chs,bits);await put('chunks',{rid:meta.id,seq:seq++,data:buf});frames+=n;bytes+=buf.byteLength;meta.duracao=frames/meta.sr;meta.tamanho=bytes+44;await put('meta',meta)};
+  const fila=()=>{q=q.then(flush).catch(err=>{meta.erro=String(err);toast('Falha ao salvar bloco: '+err.message)});return q};
+  await put('meta',meta);
+  const timer=setInterval(fila,1000);
+  return{ctx,meta,async parar(){node.port.postMessage('flush');await Promise.race([feito,new Promise(r=>setTimeout(r,1500))]);clearInterval(timer);await fila();try{src.disconnect();node.disconnect()}catch(e){}await ctx.close();return meta}};
+}
+
+/* ============ gravador de vídeo (MediaRecorder) ============ */
+async function gravadorVideo(stream,meta){
+  const mime=pickMime();if(!mime)throw new Error('Este navegador não grava vídeo (MediaRecorder indisponível).');
+  const[vb,ab]=QUAL[cfg.video.q];
+  const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:vb,audioBitsPerSecond:ab});
+  const vs=stream.getVideoTracks()[0].getSettings();
+  const cod=((rec.mimeType||mime).match(/codecs=([^;]+)/)||['',''])[1];
+  Object.assign(meta,{mime:rec.mimeType||mime,formato:fmtDe(rec.mimeType||mime),codec:cod?cod.replace(/avc1[^,]*/,'H.264').replace(/mp4a[^,]*/,'AAC').replace(/vp9/,'VP9').replace(/vp8/,'VP8').replace(/opus/,'Opus'):(/mp4/.test(mime)?'padrão do navegador':''),res:vs.width&&vs.height?`${vs.width}×${vs.height}`:'',fps:vs.frameRate?Math.round(vs.frameRate):''});
+  let seq=0,bytes=0,q=Promise.resolve(),t0=Date.now(),parou;const fim=new Promise(r=>parou=r);
+  rec.ondataavailable=e=>{if(!e.data||!e.data.size)return;const d=e.data;q=q.then(async()=>{await put('chunks',{rid:meta.id,seq:seq++,data:d});bytes+=d.size;meta.tamanho=bytes;meta.duracao=(Date.now()-t0)/1000;await put('meta',meta)}).catch(err=>{meta.erro=String(err);toast('Falha ao salvar bloco de vídeo')})};
+  rec.onstop=()=>parou();rec.onstart=()=>{const c=((rec.mimeType||'').match(/codecs=([^;]+)/)||['',''])[1];if(c){meta.codec=c.replace(/avc1[^,]*/i,'H.264').replace(/mp4a[^,]*/i,'AAC').replace(/vp09[^,]*|vp9/i,'VP9').replace(/vp8/i,'VP8').replace(/opus/i,'Opus')}};rec.onerror=e=>toast('Erro do gravador: '+(e.error&&e.error.message||''));
+  await put('meta',meta);rec.start(1000);
+  return{meta,async parar(){if(rec.state!=='inactive')rec.stop();await fim;await q;meta.duracao=(Date.now()-t0)/1000;return meta}};
+}
+
+/* ============ finalizar, recuperar, verificar ============ */
+async function finalizar(id,status){
+  const m=await get('meta',id);if(!m)return;const ch=await chunksDe(id);
+  if(!ch.length){await del('meta',id);return null}
+  let blob;
+  if(m.formato==='WAV'){const n=ch.reduce((s,c)=>s+c.data.byteLength,0);blob=new Blob([wavHeader(n,m.sr,m.ch,m.bits),...ch.map(c=>c.data)],{type:'audio/wav'});m.duracao=n/(m.ch*m.bits/8)/m.sr}
+  else blob=new Blob(ch.map(c=>c.data),{type:(m.mime||'video/webm').split(';')[0]});
+  await put('files',{id,blob});m.tamanho=blob.size;m.status=status||'ok';m.verif='pendente';await put('meta',m);await apagaChunks(id);
+  verificar(id);return m;
+}
+async function recuperar(){
+  const ms=(await all('meta')).filter(m=>m.status==='gravando');let n=0;
+  for(const m of ms){try{if(await finalizar(m.id,'recuperado'))n++}catch(e){console.error(e)}}
+  if(n){LS.set('mls360_recuperadas',(LS.get('mls360_recuperadas',0))+n);modal(`<h3>Gravação recuperada</h3><p>${n} gravação(ões) interrompida(s) foram salvas até o último segundo gravado. Elas estão em Minhas gravações, marcadas como "recuperada".</p><div class="acts"><button class="btn" onclick="A.ir('gravacoes')">Ver gravações</button><button class="btn g" onclick="A.fechar()">Fechar</button></div>`)}
+}
+const verificando=new Set();
+async function verificar(id){
+  if(verificando.has(id))return;verificando.add(id);
+  const m=await get('meta',id),f=await get('files',id);if(!m||!f){verificando.delete(id);return}
+  let ok=false,dur=null,msg='';
+  try{
+    if(m.formato==='WAV'){const head=await f.blob.slice(0,4096).arrayBuffer();const w=lerWav(head);const esperado=f.blob.size-w.o;ok=w.ch===m.ch&&w.sr===m.sr&&esperado>=0;dur=esperado/(w.ch*w.bits/8)/w.sr;
+      if(ok&&f.blob.size<80*1048576){const ac=new OfflineAudioContext(1,1,w.sr);const ab=await ac.decodeAudioData(await f.blob.arrayBuffer());dur=ab.duration;msg='decodificado'}else msg='cabeçalho conferido'}
+    else if(m.formato==='MP3'){const ac=new OfflineAudioContext(1,1,44100);const ab=await ac.decodeAudioData(await f.blob.arrayBuffer());dur=ab.duration;ok=dur>0;msg='decodificado'}
+    else{dur=await duracaoVideo(f.blob);ok=dur>0;msg='aberto no player'}
+  }catch(e){ok=false;msg=e.message||'não abriu'}
+  m.verif=ok?'ok':'falhou';m.verifMsg=msg;if(dur&&isFinite(dur))m.duracaoReal=dur;await put('meta',m);verificando.delete(id);
+  if(view==='gravacoes')render();
+}
+function duracaoVideo(blob){return new Promise((res,rej)=>{const v=document.createElement('video'),u=URL.createObjectURL(blob);let pronto=false;v.preload='metadata';v.muted=true;
+  const fim=d=>{if(pronto)return;pronto=true;URL.revokeObjectURL(u);v.removeAttribute('src');v.load();res(d)};
+  v.onloadedmetadata=()=>{if(isFinite(v.duration)&&v.duration>0)fim(v.duration);else{v.ondurationchange=()=>{if(isFinite(v.duration)&&v.duration>0)fim(v.duration)};v.currentTime=1e7}};
+  v.onerror=()=>{if(!pronto){pronto=true;URL.revokeObjectURL(u);rej(new Error('o player não abriu o arquivo'))}};
+  setTimeout(()=>{if(!pronto){pronto=true;URL.revokeObjectURL(u);rej(new Error('tempo esgotado ao abrir'))}},15000);v.src=u})}
+
+/* ============ MP3 (LAME, biblioteca separada lame.min.js — LGPL) ============ */
+let lameP;
+const carregaLame=()=>lameP||(lameP=new Promise((res,rej)=>{if(window.lamejs)return res();const s=document.createElement('script');s.src='lame.min.js';s.onload=()=>window.lamejs?res():rej(new Error('lamejs não carregou'));s.onerror=()=>{lameP=null;rej(new Error('Não foi possível carregar o codificador MP3'))};document.head.appendChild(s)}));
+async function exportarMp3(id){
+  const m=await get('meta',id),f=await get('files',id);if(!m||!f)return;
+  if(f.blob.size>300*1048576)return toast('Arquivo grande demais para converter no celular. Use o WAV.');
+  modal(`<h3>Gerando MP3</h3><p class="note">${esc(m.nome)} · ${cfg.audio.kbps} kbps. Não feche o app.</p><div class="prog"><b id="pg"></b></div><p class="note" id="pgt">Preparando…</p>`);
+  try{
+    await carregaLame();const buf=await f.blob.arrayBuffer(),w=lerWav(buf);
+    if(![32000,44100,48000].includes(w.sr))throw new Error('Taxa '+w.sr+' Hz não suportada pelo MP3');
+    const C=Math.min(2,w.ch),bps=w.bits/8,frames=Math.floor(w.n/(w.ch*bps)),dv=new DataView(buf,w.o,w.n);
+    const enc=new lamejs.Mp3Encoder(C,w.sr,cfg.audio.kbps),out=[],B=1152*20;
+    const L=new Int16Array(B),R=new Int16Array(B);
+    const amostra=(i,c)=>{const o=(i*w.ch+c)*bps;if(bps===2)return dv.getInt16(o,true);const y=dv.getUint8(o)|(dv.getUint8(o+1)<<8)|(dv.getInt8(o+2)<<16);return y>>8};
+    for(let i=0;i<frames;i+=B){const n=Math.min(B,frames-i);for(let k=0;k<n;k++){L[k]=amostra(i+k,0);R[k]=C>1?amostra(i+k,1):0}
+      const mp=C>1?enc.encodeBuffer(L.subarray(0,n),R.subarray(0,n)):enc.encodeBuffer(L.subarray(0,n));if(mp.length)out.push(new Uint8Array(mp));
+      if((i/B)%10===0){const p=Math.round(i/frames*100);$('#pg')&&($('#pg').style.width=p+'%');$('#pgt')&&($('#pgt').textContent=p+'%');await new Promise(r=>setTimeout(r,0))}}
+    const fimB=enc.flush();if(fimB.length)out.push(new Uint8Array(fimB));
+    const blob=new Blob(out,{type:'audio/mpeg'}),nid=uid();
+    const nm={id:nid,nome:m.nome+' (MP3)',tipo:'audio',modo:'export',formato:'MP3',mime:'audio/mpeg',criado:Date.now(),duracao:m.duracao,tamanho:blob.size,status:'ok',origem:id,kbps:cfg.audio.kbps,sr:w.sr,ch:C,verif:'pendente'};
+    await put('files',{id:nid,blob});await put('meta',nm);$('#pgt').textContent='Conferindo o arquivo gerado…';await verificar(nid);
+    const v=await get('meta',nid);fechar();
+    if(v.verif==='ok')toast('MP3 gerado e conferido ('+fdur(v.duracaoReal)+')');else{toast('O MP3 gerado não passou na conferência e foi descartado');await apagar(nid,true)}
+    render();
+  }catch(e){fechar();toast('MP3: '+e.message)}
+}
+
+/* ============ captura ============ */
+let REC=null; // sessão de gravação ativa
+let STREAM=null,PREV=null,MED=null,view='inicio';
+const pararStream=()=>{if(STREAM){STREAM.getTracks().forEach(t=>t.stop());STREAM=null}if(MED){MED.stop();MED=null}};
+async function abrirFonte(modo){
+  pararStream();
+  const precisaVideo=modo!=='audio',externa=modo!=='video';
+  const audio=modo==='video'?{echoCancellation:cfg.audio.ec,noiseSuppression:cfg.audio.ns,autoGainControl:cfg.audio.agc}:audioConstraints(true);
+  try{STREAM=await navigator.mediaDevices.getUserMedia({audio,video:precisaVideo?videoConstraints():false})}
+  catch(e){if(externa&&cfg.audio.deviceId&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){toast('Fonte de áudio escolhida não encontrada. Usando a padrão.');STREAM=await navigator.mediaDevices.getUserMedia({audio:audioConstraints(false),video:precisaVideo?videoConstraints():false})}else throw e}
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  MED=medidor(STREAM.getAudioTracks()[0]);
+  return STREAM;
+}
+function medidor(track){
+  if(!track)return null;const ctx=new AudioContext(),src=ctx.createMediaStreamSource(new MediaStream([track])),sp=ctx.createChannelSplitter(2),an=[ctx.createAnalyser(),ctx.createAnalyser()];
+  src.connect(sp);an.forEach((a,i)=>{a.fftSize=2048;sp.connect(a,i)});const buf=new Float32Array(2048);let raf,pico=0,picoT=0,vivo=true;
+  const loop=()=>{if(!vivo)return;const vals=an.map(a=>{a.getFloatTimeDomainData(buf);let p=0;for(let i=0;i<buf.length;i++){const x=Math.abs(buf[i]);if(x>p)p=x}return p});
+    const st=track.getSettings&&track.getSettings();if((st&&st.channelCount===1)||vals[1]===0)vals[1]=vals[0];
+    const mx=Math.max(...vals);if(mx>=pico||Date.now()-picoT>1500){pico=mx;picoT=Date.now()}
+    ['#mL b','#mR b'].forEach((s,i)=>{const e=$(s);if(e){const db=vals[i]>0?20*Math.log10(vals[i]):-90;e.style.width=Math.max(0,Math.min(100,(db+60)/60*100))+'%'}});
+    const d=$('#dbv');if(d){const db=pico>0?20*Math.log10(pico):-Infinity;d.textContent=(isFinite(db)?db.toFixed(1):'−∞')+' dBFS pico';d.classList.toggle('clip',pico>=.99)}
+    raf=requestAnimationFrame(loop)};ctx.resume().then(loop);
+  return{stop(){vivo=false;cancelAnimationFrame(raf);ctx.close().catch(()=>{})}};
+}
+let wake=null;
+const pedirWake=async()=>{try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(REC&&document.visibilityState==='visible')pedirWake();if(REC&&document.visibilityState==='hidden')REC.saiu=(REC.saiu||0)+1});
+
+async function iniciar(modo){
+  const s=STREAM;if(!s)return;
+  const at=s.getAudioTracks()[0],nome=({audio:'Áudio',video:'Vídeo',av:'Áudio e vídeo'})[modo]+' '+fdata(Date.now());
+  const base=()=>({criado:Date.now(),status:'gravando',duracao:0,tamanho:0,fonte:at?at.label:'',proc:at?procTxt(at.getSettings()):''});
+  REC={modo,t0:Date.now(),partes:[]};
+  try{
+    if(modo==='audio'){REC.partes.push(await gravadorWav(at,{...base(),id:uid(),nome,tipo:'audio',modo}))}
+    else{const vm={...base(),id:uid(),nome,tipo:'video',modo};
+      if(modo==='av'&&at){const am={...base(),id:uid(),nome:nome+' — áudio master',tipo:'audio',modo:'av',par:vm.id};vm.par=am.id;REC.partes.push(await gravadorWav(at,am))}
+      REC.partes.push(await gravadorVideo(s,vm))}
+  }catch(e){for(const p of REC.partes)try{await p.parar()}catch(x){}REC=null;throw e}
+  pedirWake();
+  REC.tick=setInterval(()=>{const t=$('#tm');if(t)t.textContent=fdur((Date.now()-REC.t0)/1000)},250);
+}
+async function parar(){
+  if(!REC)return;const r=REC;REC=null;clearInterval(r.tick);
+  const b=$('#recBtn');if(b){b.disabled=true;b.textContent='Salvando'}
+  const salvos=[];for(const p of r.partes){try{const m=await p.parar();await finalizar(m.id,'ok');salvos.push(m)}catch(e){toast('Erro ao salvar: '+e.message)}}
+  try{if(wake){await wake.release();wake=null}}catch(e){}
+  if(r.saiu)toast('Atenção: você saiu do app durante a gravação. Confira o arquivo.');
+  return salvos;
+}
+const procTxt=st=>`eco ${st.echoCancellation?'ligado':'desligado'} · ruído ${st.noiseSuppression?'ligado':'desligado'} · ganho auto ${st.autoGainControl?'ligado':'desligado'}`;
+
+/* ============ telas ============ */
+const V={};
+const FUTURO=[['MUSIC OFFICE','Gestão da carreira (PALCO 360)'],['MUSIC BOOKING','Pedidos de orçamento'],['MUSIC LAB 360°','Produção musical'],['Afinador',''],['Metrônomo',''],['Editor multipista',''],['Separação de instrumentos',''],['Cifras',''],['Estúdio colaborativo',''],['Teleprompter',''],['Cenas e transmissões ao vivo',''],['Licenças e assinaturas','']];
+V.inicio=()=>`<h2>O que vamos gravar?</h2>
+  <div class="grid" style="margin-bottom:12px">
+    <button class="tile r1" onclick="A.ir('gravar-audio')">${ICON.mic}<b>Gravar áudio</b><span>WAV sem compressão, da mesa ou do microfone</span></button>
+    <button class="tile r2" onclick="A.ir('gravar-video')">${ICON.cam}<b>Gravar vídeo</b><span>Câmera com o microfone do celular</span></button>
+    <button class="tile r3" onclick="A.ir('gravar-av')">${ICON.av}<b>Gravar áudio e vídeo</b><span>Câmera + fonte escolhida (mesa) + WAV master</span></button>
+  </div>
+  <div class="grid" style="margin-bottom:20px">
+    <button class="tile" onclick="A.ir('gravacoes')"><b>Minhas gravações</b><span>Ouvir, assistir, exportar, compartilhar</span></button>
+    <button class="tile" onclick="A.ir('cfg-audio')"><b>Configurações de áudio</b><span>Fonte: ${esc(cfg.audio.label||'padrão do sistema')}</span></button>
+    <button class="tile" onclick="A.ir('cfg-camera')"><b>Configurações de câmera</b><span>${cfg.video.facing==='user'?'Frontal':'Traseira'} · ${cfg.video.res}p · ${cfg.video.fps} fps</span></button>
+    <button class="tile" onclick="A.ir('teste')"><b>Teste de equipamentos</b><span>Diagnóstico e testes A a H</span></button>
+  </div>
+  <h3>Em desenvolvimento</h3>
+  <div class="soon">${FUTURO.map(([n,d])=>`<div><b>${n}</b>${d||'Próximas fases'}</div>`).join('')}</div>
+  <p class="note" style="margin-top:16px">Versão ${VERSAO}. As gravações ficam só neste aparelho; nada é enviado para a internet. Codificador MP3: LAME (lame.sourceforge.net), licença LGPL.</p>`;
+
+const TIT={audio:'Gravar áudio',video:'Gravar vídeo',av:'Gravar áudio e vídeo'};
+const recView=modo=>()=>`<h2>${TIT[modo]}</h2>
+  <div class="rec-wrap"><div>
+    <div class="preview ${modo==='audio'?'audio':''}" id="pv">${modo==='audio'?'<span>Monitor de entrada</span>':'<span>Câmera desligada</span>'}</div>
+    <div class="meter" aria-label="Nível de entrada"><div><span>E</span><i id="mL"><b></b></i></div><div><span>D</span><i id="mR"><b></b></i></div><div class="db" id="dbv">—</div></div>
+    <div class="info" id="fonteInfo">${modo==='video'?'Áudio: microfone padrão do celular.':'Fonte: <b>'+esc(cfg.audio.label||'padrão do sistema')+'</b>'}</div>
+  </div><div class="card">
+    <div class="timer" id="tm">0:00</div>
+    <button class="btn" id="ativar" style="width:100%;margin-top:12px" onclick="A.ativar('${modo}')">Ativar ${modo==='audio'?'microfone':'câmera e microfone'}</button>
+    <button class="recbtn" id="recBtn" hidden onclick="A.rec('${modo}')" aria-label="Iniciar gravação">REC</button>
+    <p class="note" id="recNote">O app pede permissão de ${modo==='audio'?'microfone':'câmera e microfone'} só para gravar. Nada sai do aparelho.</p>
+    <p class="note">Para ouvir enquanto grava, use fone na saída de fone da mesa (retorno sem atraso). Ajuste o ganho na mesa até o pico ficar entre −12 e −6 dBFS.</p>
+    ${modo==='av'?'<p class="note">Este modo salva dois arquivos ligados: o vídeo (com áudio) e um WAV master da mesma fonte, para mixar ou trocar o áudio depois.</p>':''}
+  </div></div>`;
+V['gravar-audio']=recView('audio');V['gravar-video']=recView('video');V['gravar-av']=recView('av');
+
+let aba='audio';
+V.gravacoes=()=>`<h2>Minhas gravações</h2><div id="lista"><p class="note">Carregando…</p></div>`;
+async function montarLista(){
+  const ms=(await all('meta')).sort((a,b)=>b.criado-a.criado),em=ms.filter(m=>m.status==='gravando'),lista=ms.filter(m=>m.status!=='gravando'&&m.tipo===aba);
+  let est='';try{const e=await navigator.storage.estimate();est=`Usado: ${fsize(e.usage)} de ${fsize(e.quota)} disponíveis para o app.`}catch(e){}
+  const el=$('#lista');if(!el)return;
+  el.innerHTML=`<div class="tabs"><button class="btn s ${aba==='audio'?'':'g'}" onclick="A.aba('audio')">Áudio (${ms.filter(m=>m.tipo==='audio'&&m.status!=='gravando').length})</button><button class="btn s ${aba==='video'?'':'g'}" onclick="A.aba('video')">Vídeo (${ms.filter(m=>m.tipo==='video'&&m.status!=='gravando').length})</button></div>
+  ${em.length&&!REC?`<div class="banner">${em.length} gravação(ões) interrompida(s). <button class="btn s" onclick="A.recuperar()">Recuperar agora</button></div>`:''}
+  <div class="card">${lista.map(m=>{const v=m.verif==='ok'?'<span class="chip ok">arquivo conferido</span>':m.verif==='falhou'?`<span class="chip bad">falhou na conferência: ${esc(m.verifMsg||'')}</span>`:'<span class="chip amb">conferindo</span>';
+    return `<div class="item"><label class="note" for="n_${m.id}" style="margin:0 0 4px">Nome</label><input id="n_${m.id}" value="${esc(m.nome)}" onchange="A.renomear('${m.id}',this.value)">
+    <div style="margin-top:6px"><span class="chip">${esc(m.formato)}</span>${m.status==='recuperado'?'<span class="chip amb">recuperada</span>':''}${m.modo==='av'?'<span class="chip">par áudio+vídeo</span>':''}${m.origem?'<span class="chip">exportação</span>':''}${v}</div>
+    <div class="meta"><span>${fdata(m.criado)}</span><span>${fdur(m.duracaoReal||m.duracao)}</span><span>${fsize(m.tamanho)}</span>${m.sr?`<span>${(m.sr/1000).toFixed(1)} kHz</span>`:''}${m.bits?`<span>${m.bits} bits</span>`:''}${m.ch?`<span>${m.ch===2?'estéreo':'mono'}</span>`:''}${m.res?`<span>${m.res}${m.fps?' · '+m.fps+' fps':''}</span>`:''}${m.codec?`<span>codec ${esc(m.codec)}</span>`:''}${m.kbps?`<span>${m.kbps} kbps</span>`:''}</div>
+    ${m.fonte?`<div class="meta">Fonte: ${esc(m.fonte)}${m.proc?' · '+esc(m.proc):''}</div>`:''}
+    <div class="acts"><button class="btn s cy" onclick="A.tocar('${m.id}')">${m.tipo==='audio'?'Ouvir':'Assistir'}</button><button class="btn s g" onclick="A.compartilhar('${m.id}')">Compartilhar</button><button class="btn s g" onclick="A.baixar('${m.id}')">Salvar arquivo</button>${m.formato==='WAV'?`<button class="btn s g" onclick="A.mp3('${m.id}')">Exportar MP3</button>`:''}<button class="btn s g" onclick="A.apagar('${m.id}')">Excluir</button></div></div>`}).join('')||`<p class="note">Nenhuma gravação de ${aba==='audio'?'áudio':'vídeo'} ainda.</p>`}</div>
+  <p class="note">${est} Os arquivos originais nunca são alterados: exportações viram arquivos novos.</p>`;
+  lista.filter(m=>m.verif==='pendente').forEach(m=>verificar(m.id));
+}
+
+V['cfg-audio']=()=>`<h2>Configurações de áudio</h2><div class="card">
+  <label for="aDev">Fonte de áudio (para "Gravar áudio" e "Áudio e vídeo")</label><select id="aDev" onchange="A.setDev(this)"><option value="">Padrão do sistema</option></select>
+  <div class="acts"><button class="btn s g" onclick="A.listarFontes()">Atualizar lista de fontes</button></div>
+  <p class="note">Conecte a mesa pelo cabo OTG antes de atualizar. Se só aparecer "Padrão", o Android pode estar enviando a mesa como padrão: confira no Teste de equipamentos.</p>
+  <div class="sw"><span>Cancelamento de eco<br><small class="note">Desligado para música</small></span><input type="checkbox" ${cfg.audio.ec?'checked':''} onchange="A.setA('ec',this.checked)" aria-label="Cancelamento de eco"></div>
+  <div class="sw"><span>Supressão de ruído<br><small class="note">Desligado para música</small></span><input type="checkbox" ${cfg.audio.ns?'checked':''} onchange="A.setA('ns',this.checked)" aria-label="Supressão de ruído"></div>
+  <div class="sw"><span>Ganho automático<br><small class="note">Desligado: o ganho é feito na mesa</small></span><input type="checkbox" ${cfg.audio.agc?'checked':''} onchange="A.setA('agc',this.checked)" aria-label="Ganho automático"></div>
+  <label for="aCh">Canais</label><select id="aCh" onchange="A.setA('ch',+this.value)"><option value="2" ${cfg.audio.ch===2?'selected':''}>Estéreo (2)</option><option value="1" ${cfg.audio.ch===1?'selected':''}>Mono (1)</option></select>
+  <label for="aBits">Resolução do WAV</label><select id="aBits" onchange="A.setA('bits',+this.value)"><option value="24" ${cfg.audio.bits===24?'selected':''}>24 bits (mais folga, estúdio)</option><option value="16" ${cfg.audio.bits===16?'selected':''}>16 bits (máxima compatibilidade)</option></select>
+  <label for="aSr">Taxa de amostragem pedida</label><select id="aSr" onchange="A.setA('sr',+this.value)"><option value="48000" ${cfg.audio.sr===48000?'selected':''}>48 kHz (vídeo e padrão Android)</option><option value="44100" ${cfg.audio.sr===44100?'selected':''}>44,1 kHz (padrão de CD)</option></select>
+  <p class="note">O Android pode entregar outra taxa. A taxa real aparece em cada gravação.</p>
+  <label for="aKb">Qualidade do MP3 exportado</label><select id="aKb" onchange="A.setA('kbps',+this.value)">${[128,192,256,320].map(k=>`<option value="${k}" ${cfg.audio.kbps===k?'selected':''}>${k} kbps</option>`).join('')}</select>
+</div>`;
+V['cfg-camera']=()=>`<h2>Configurações de câmera</h2><div class="card">
+  <label for="vFac">Câmera</label><select id="vFac" onchange="A.setV('facing',this.value)"><option value="environment" ${cfg.video.facing==='environment'?'selected':''}>Traseira</option><option value="user" ${cfg.video.facing==='user'?'selected':''}>Frontal</option></select>
+  <label for="vRes">Resolução pedida</label><select id="vRes" onchange="A.setV('res',this.value)"><option value="720" ${cfg.video.res==='720'?'selected':''}>HD 720p</option><option value="1080" ${cfg.video.res==='1080'?'selected':''}>Full HD 1080p</option><option value="2160" ${cfg.video.res==='2160'?'selected':''}>4K (se o aparelho liberar)</option></select>
+  <label for="vFps">Quadros por segundo</label><select id="vFps" onchange="A.setV('fps',+this.value)"><option value="30" ${cfg.video.fps===30?'selected':''}>30 fps</option><option value="60" ${cfg.video.fps===60?'selected':''}>60 fps (se o aparelho liberar)</option></select>
+  <label for="vQ">Qualidade</label><select id="vQ" onchange="A.setV('q',this.value)"><option value="padrao" ${cfg.video.q==='padrao'?'selected':''}>Padrão (~6 Mbps)</option><option value="alta" ${cfg.video.q==='alta'?'selected':''}>Alta (~10 Mbps)</option><option value="maxima" ${cfg.video.q==='maxima'?'selected':''}>Máxima (~16 Mbps)</option></select>
+  <label for="vFmt">Formato preferido</label><select id="vFmt" onchange="A.setV('fmt',this.value)"><option value="mp4" ${cfg.video.fmt==='mp4'?'selected':''}>MP4 (se suportado)</option><option value="webm" ${cfg.video.fmt==='webm'?'selected':''}>WebM</option></select>
+  <p class="note" id="mimeInfo">Formato que será usado neste aparelho: <b>${esc(pickMime()||'nenhum (gravação de vídeo indisponível)')}</b></p>
+  <p class="note">O navegador entrega a resolução mais próxima que a câmera liberar. A resolução real aparece na tela de gravação e em cada arquivo.</p>
+</div>`;
+
+const TESTES=[['A','Gravar áudio com o microfone interno'],['B','Conectar a Yamaha AG06 via OTG e verificar o reconhecimento'],['C','Gravar áudio com a AG06 como fonte'],['D','Gravar vídeo com a câmera do celular'],['E','Gravar vídeo com áudio vindo da AG06'],['F','Reproduzir todos os arquivos gerados'],['G','Exportar e abrir em outros apps (WhatsApp, galeria, editor)'],['H','Sincronia, latência, ruído e estabilidade (gravação longa)']];
+V.teste=()=>{const t=LS.get('mls360_testes',{});return`<h2>Teste de equipamentos</h2>
+  <div class="card"><h3>1. Diagnóstico automático</h3><p class="note">Confere navegador, recursos de gravação, formatos e armazenamento. Pede permissão de microfone e câmera para listar os dispositivos.</p>
+  <div class="acts"><button class="btn" onclick="A.diag()">Rodar diagnóstico</button></div><div id="diagOut" class="scroll" style="margin-top:10px"></div></div>
+  <div class="card"><h3>2. Teste da fonte de áudio (8 segundos)</h3><p class="note">Escolha a fonte, fique 3 segundos em silêncio e depois toque por 5 segundos. O app mede o ruído de fundo, o pico e o que o Android realmente entregou.</p>
+  <label for="tDev">Fonte</label><select id="tDev"><option value="">Padrão do sistema</option></select>
+  <div class="meter"><div><span>E</span><i id="mL"><b></b></i></div><div><span>D</span><i id="mR"><b></b></i></div><div class="db" id="dbv">—</div></div>
+  <div class="acts"><button class="btn" id="tBtn" onclick="A.testeFonte()">Iniciar teste da fonte</button></div><div id="fonteOut" style="margin-top:10px"></div></div>
+  <div class="card"><h3>3. Testes A a H no Galaxy A55</h3><p class="note">Marque o resultado de cada teste depois de fazer. Fica salvo e entra no relatório.</p>
+  ${TESTES.map(([k,d])=>{const r=t[k]||{};return`<div class="t-row"><span><b>${k}.</b> ${d}</span><select aria-label="Resultado do teste ${k}" onchange="A.marca('${k}','s',this.value)">${['Não feito','OK','Parcial','Falhou'].map(o=>`<option ${r.s===o?'selected':''}>${o}</option>`).join('')}</select><input placeholder="Observação (ex.: ruído, atraso, travou aos 20 min)" value="${esc(r.o||'')}" aria-label="Observação do teste ${k}" onchange="A.marca('${k}','o',this.value)"></div>`}).join('')}</div>
+  <div class="card"><h3>4. Relatório para enviar</h3><div class="acts" style="margin-top:0"><button class="btn cy" onclick="A.relatorio()">Gerar relatório</button></div><label for="relTxt">Relatório</label><textarea id="relTxt" readonly placeholder="Toque em Gerar relatório"></textarea><div class="acts"><button class="btn g" onclick="A.copiarRel()">Copiar</button><button class="btn g" onclick="A.compartilharRel()">Compartilhar</button></div></div>`};
+
+/* ============ navegação ============ */
+const RECVIEWS={'gravar-audio':'audio','gravar-video':'video','gravar-av':'av'};
+function render(){
+  const v=V[view]?view:'inicio';$('#back').hidden=v==='inicio';
+  $('#app').innerHTML=V[v]();
+  if(v==='gravacoes')montarLista();
+  if(v==='cfg-audio')A.listarFontes(true);
+  if(v==='teste')preencherFontes('#tDev',true);
+}
+function navegar(){
+  const alvo=(location.hash||'#inicio').slice(1);
+  if(REC&&alvo!==view){history.replaceState(null,'','#'+view);modal(`<h3>Gravação em andamento</h3><p>Pare a gravação antes de sair desta tela.</p><div class="acts"><button class="btn" onclick="A.rec()">Parar e salvar</button><button class="btn g" onclick="A.fechar()">Continuar gravando</button></div>`);return}
+  if(RECVIEWS[view]&&alvo!==view)pararStream();
+  view=alvo;render();window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',navegar);
+window.addEventListener('beforeunload',e=>{if(REC){e.preventDefault();e.returnValue=''}});
+
+async function listarDispositivos(){const ds=await navigator.mediaDevices.enumerateDevices();return ds}
+const ehUSB=l=>/usb|yamaha|ag0?6|ag03|interface|mixer|focusrite|behringer|external|externo/i.test(l||'');
+async function preencherFontes(sel,silencioso){
+  const el=$(sel);if(!el||!navigator.mediaDevices)return;
+  let ds=await listarDispositivos();
+  if(!silencioso&&!ds.some(d=>d.kind==='audioinput'&&d.label)){try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());ds=await listarDispositivos()}catch(e){toast('Permissão de microfone negada')}}
+  const ins=ds.filter(d=>d.kind==='audioinput'&&d.deviceId&&d.deviceId!=='default');
+  el.innerHTML='<option value="">Padrão do sistema</option>'+ins.map(d=>`<option value="${esc(d.deviceId)}" ${d.deviceId===cfg.audio.deviceId?'selected':''}>${esc(d.label||'Entrada sem nome (libere a permissão)')}${ehUSB(d.label)?' — USB':''}</option>`).join('');
+}
+if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.mediaDevices.addEventListener('devicechange',async()=>{
+  const ds=await listarDispositivos(),usb=ds.filter(d=>d.kind==='audioinput'&&ehUSB(d.label));
+  toast(usb.length?'Dispositivo de áudio conectado: '+usb.map(d=>d.label).join(', '):'Dispositivos de áudio mudaram');
+  const log=LS.get('mls360_devlog',[]);log.push({t:Date.now(),ins:ds.filter(d=>d.kind==='audioinput').map(d=>d.label||'(sem nome)')});LS.set('mls360_devlog',log.slice(-20));
+  if(view==='cfg-audio')preencherFontes('#aDev',true);if(view==='teste')preencherFontes('#tDev',true);
+});
+
+/* ============ ações ============ */
+window.A={
+  ir(v){location.hash=v},voltar(){location.hash='inicio'},fechar,
+  async ativar(modo){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return toast('Este navegador não libera câmera/microfone. Abra pelo Chrome, no endereço https.');
+    const b=$('#ativar');b.disabled=true;b.textContent='Ativando…';
+    try{const s=await abrirFonte(modo);const at=s.getAudioTracks()[0],vt=s.getVideoTracks()[0];
+      if(vt){const v=document.createElement('video');v.muted=true;v.playsInline=true;v.autoplay=true;v.srcObject=s;$('#pv').innerHTML='';$('#pv').appendChild(v);v.play().catch(()=>{})}
+      const as=at?at.getSettings():{},vs=vt?vt.getSettings():{};
+      $('#fonteInfo').innerHTML=`Fonte de áudio: <b>${esc(at?at.label:'nenhuma')}</b><br>${at?`${as.sampleRate?(as.sampleRate/1000).toFixed(1)+' kHz · ':''}${as.channelCount?as.channelCount+' canal(is) · ':''}${procTxt(as)}`:''}${vt?`<br>Câmera: <b>${vs.width}×${vs.height}</b> a ${Math.round(vs.frameRate||0)} fps · formato ${esc(fmtDe(pickMime()))}`:''}`;
+      b.hidden=true;$('#recBtn').hidden=false;$('#recNote').textContent='Confira o nível e toque em REC.';
+    }catch(e){b.disabled=false;b.textContent='Tentar de novo';toast(e.name==='NotAllowedError'?'Permissão negada. Libere nas configurações do navegador.':'Não foi possível abrir: '+(e.message||e.name))}
+  },
+  async rec(modo){
+    if(REC){fechar();const salvos=await parar();const b=$('#recBtn');if(b){b.disabled=false;b.classList.remove('on');b.textContent='REC';b.setAttribute('aria-label','Iniciar gravação')}$('#tm')&&$('#tm').classList.remove('on');
+      if(salvos&&salvos.length){modal(`<h3>Gravação salva</h3><p>${salvos.map(m=>`${esc(m.nome)} · ${esc(m.formato)} · ${fdur(m.duracao)}`).join('<br>')}</p><div class="acts"><button class="btn" onclick="A.fechar();A.ir('gravacoes')">Ver gravações</button><button class="btn g" onclick="A.fechar()">Gravar outra</button></div>`)}return}
+    try{await iniciar(modo);const b=$('#recBtn');b.classList.add('on');b.textContent='PARAR';b.setAttribute('aria-label','Parar gravação');$('#tm').classList.add('on');$('#recNote').textContent='Gravando. Cada segundo já fica salvo no aparelho.'}
+    catch(e){toast('Não foi possível gravar: '+e.message)}
+  },
+  aba(a){aba=a;montarLista()},
+  async renomear(id,n){const m=await get('meta',id);if(m){m.nome=n.trim()||m.nome;await put('meta',m);toast('Nome salvo')}},
+  async tocar(id){const m=await get('meta',id),f=await get('files',id);if(!f)return toast('Arquivo não encontrado');const u=URL.createObjectURL(f.blob);
+    modal(`<h3>${esc(m.nome)}</h3>${m.tipo==='audio'?`<audio controls src="${u}"></audio>`:`<video controls playsinline src="${u}"></video>`}<div class="acts"><button class="btn g" onclick="A.fechar()">Fechar</button></div>`)},
+  async arquivo(id){const m=await get('meta',id),f=await get('files',id);const ext={WAV:'wav',MP3:'mp3',MP4:'mp4',WEBM:'webm'}[m.formato]||'bin';const nome=(m.nome||'gravacao').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim()+'.'+ext;return new File([f.blob],nome,{type:f.blob.type})},
+  async compartilhar(id){try{const file=await A.arquivo(id);if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:file.name})}else{toast('Este navegador não compartilha arquivos. Use Salvar arquivo.')}}catch(e){if(e.name!=='AbortError')toast('Não foi possível compartilhar: '+e.message)}},
+  async baixar(id){const file=await A.arquivo(id),u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);toast('Salvando '+file.name)},
+  mp3:exportarMp3,
+  async apagar(id){const m=await get('meta',id);modal(`<h3>Excluir gravação?</h3><p><b>${esc(m.nome)}</b><br>${esc(m.formato)} · ${fdur(m.duracaoReal||m.duracao)} · ${fsize(m.tamanho)}</p><p class="note">O arquivo será apagado deste aparelho e não pode ser recuperado.${m.par?' O arquivo par (áudio ou vídeo) continua salvo.':''}</p><div class="acts"><button class="btn" style="background:var(--rec)" onclick="A.apagarOk('${id}')">Excluir</button><button class="btn g" onclick="A.fechar()">Cancelar</button></div>`)},
+  async apagarOk(id){await apagar(id);fechar();toast('Gravação excluída');montarLista()},
+  async recuperar(){await recuperar();montarLista()},
+  async listarFontes(sil){await preencherFontes('#aDev',sil)},
+  setDev(el){cfg.audio.deviceId=el.value;cfg.audio.label=el.value?el.options[el.selectedIndex].text.replace(/ — USB$/,''):'';saveCfg();toast('Fonte salva')},
+  setA(k,v){cfg.audio[k]=v;saveCfg()},
+  setV(k,v){cfg.video[k]=v;saveCfg();const e=$('#mimeInfo');if(e)e.innerHTML='Formato que será usado neste aparelho: <b>'+esc(pickMime()||'nenhum')+'</b>'},
+  marca(k,c,v){const t=LS.get('mls360_testes',{});t[k]=t[k]||{};t[k][c]=v;t[k].quando=Date.now();LS.set('mls360_testes',t)},
+  async diag(){const out=$('#diagOut');out.innerHTML='<p class="note">Rodando…</p>';const d=await diagnostico();LS.set('mls360_diag',d);
+    out.innerHTML=`<table><tbody>${d.linhas.map(([k,v,ok])=>`<tr><th>${esc(k)}</th><td>${ok===true?'<span class="chip ok">ok</span> ':ok===false?'<span class="chip bad">não</span> ':''}${esc(v)}</td></tr>`).join('')}</tbody></table>`},
+  async testeFonte(){const b=$('#tBtn'),out=$('#fonteOut');b.disabled=true;
+    const dev=$('#tDev').value;let s;
+    try{const c=audioConstraints(false);if(dev)c.deviceId={exact:dev};s=await navigator.mediaDevices.getUserMedia({audio:c})}catch(e){b.disabled=false;return toast('Não abriu a fonte: '+e.message)}
+    const tr=s.getAudioTracks()[0],st=tr.getSettings(),mt=medidor(tr),ctx=new AudioContext(),an=ctx.createAnalyser();an.fftSize=2048;ctx.createMediaStreamSource(s).connect(an);await ctx.resume();
+    const buf=new Float32Array(2048),med={sil:[],toc:[],pico:0};const t0=Date.now();
+    await new Promise(res=>{const it=setInterval(()=>{const t=(Date.now()-t0)/1000;an.getFloatTimeDomainData(buf);let r=0,p=0;for(const x of buf){r+=x*x;if(Math.abs(x)>p)p=Math.abs(x)}r=Math.sqrt(r/buf.length);
+      if(t<3){med.sil.push(r);b.textContent='Silêncio… '+Math.ceil(3-t)}else{med.toc.push(r);med.pico=Math.max(med.pico,p);b.textContent='Toque agora… '+Math.ceil(8-t)}if(t>=8){clearInterval(it);res()}},100)});
+    const lat=ctx.baseLatency,olat=ctx.outputLatency;mt&&mt.stop();await ctx.close();s.getTracks().forEach(t=>t.stop());
+    const dB=x=>x>0?(20*Math.log10(x)).toFixed(1):'−∞',media=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,nf=media(med.sil),sig=media(med.toc);
+    const res={quando:Date.now(),fonte:tr.label,usb:ehUSB(tr.label),sr:st.sampleRate,ch:st.channelCount,proc:procTxt(st),ruido:dB(nf),sinal:dB(sig),pico:dB(med.pico),snr:nf>0&&sig>0?(20*Math.log10(sig/nf)).toFixed(1):'—',lat:lat?(lat*1000).toFixed(1):'—',olat:olat?(olat*1000).toFixed(1):'—'};
+    LS.set('mls360_fonte',res);b.disabled=false;b.textContent='Repetir teste da fonte';
+    out.innerHTML=`<table><tbody>${[['Fonte',res.fonte+(res.usb?' (USB)':'')],['Taxa entregue',res.sr?res.sr+' Hz':'não informada'],['Canais entregues',res.ch||'não informado'],['Processamento',res.proc],['Ruído de fundo',res.ruido+' dBFS (RMS)'],['Sinal tocando',res.sinal+' dBFS (RMS)'],['Pico',res.pico+' dBFS'+(med.pico>=.99?' — saturou, baixe o ganho na mesa':'')],['Relação sinal/ruído',res.snr+' dB'],['Latência de entrada do app',res.lat+' ms'],['Latência de saída',res.olat+' ms']].map(([k,v])=>`<tr><th>${k}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>`},
+  async relatorio(){$('#relTxt').value=await gerarRelatorio()},
+  copiarRel(){const t=$('#relTxt');if(!t.value)return toast('Gere o relatório primeiro');try{navigator.clipboard.writeText(t.value).then(()=>toast('Relatório copiado'),()=>{t.select();toast('Selecione e copie')})}catch(e){t.select()}},
+  async compartilharRel(){const t=$('#relTxt').value;if(!t)return toast('Gere o relatório primeiro');try{await navigator.share({title:'Relatório MUSIC LIVE STUDIO 360°',text:t})}catch(e){if(e.name!=='AbortError')toast('Use Copiar')}}
+};
+async function apagar(id){await del('files',id);await del('meta',id);await apagaChunks(id);const ms=await all('meta');for(const m of ms)if(m.par===id){delete m.par;await put('meta',m)}}
+
+async function diagnostico(){
+  const L=[],ok=(k,v,b)=>L.push([k,v,b]);const ua=navigator.userAgent;
+  ok('Navegador',(ua.match(/(Chrome|SamsungBrowser|Firefox|Version)\/[\d.]+/g)||[ua]).join(' '));
+  ok('Aparelho',(ua.match(/\(([^)]+)\)/)||['',''])[1]);
+  ok('Conexão segura (https)',isSecureContext?'sim':'não — câmera e microfone exigem https',isSecureContext);
+  ok('Câmera/microfone (getUserMedia)',navigator.mediaDevices&&navigator.mediaDevices.getUserMedia?'disponível':'indisponível',!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia));
+  ok('Gravador de vídeo (MediaRecorder)',typeof MediaRecorder!=='undefined'?'disponível':'indisponível',typeof MediaRecorder!=='undefined');
+  ok('Gravação WAV (AudioWorklet)',window.AudioWorkletNode?'disponível':'indisponível',!!window.AudioWorkletNode);
+  ok('Banco local (IndexedDB)',window.indexedDB?'disponível':'indisponível',!!window.indexedDB);
+  ok('Manter tela acesa (Wake Lock)','wakeLock' in navigator?'disponível':'indisponível','wakeLock' in navigator);
+  let sh=false;try{sh=!!(navigator.canShare&&navigator.canShare({files:[new File(['x'],'t.wav',{type:'audio/wav'})]}))}catch(e){}
+  ok('Compartilhar arquivos',sh?'disponível':'indisponível (use Salvar arquivo)',sh);
+  try{const e=await navigator.storage.estimate();const p=navigator.storage.persisted?await navigator.storage.persisted():false;ok('Armazenamento',`${fsize(e.usage)} usados de ${fsize(e.quota)}`,true);ok('Armazenamento protegido contra limpeza',p?'sim':'ainda não (o app pede na primeira gravação)',p)}catch(e){}
+  if(typeof MediaRecorder!=='undefined'){const sup=[...MIMES.mp4,...MIMES.webm,'audio/webm;codecs=opus','audio/mp4'].filter(m=>MediaRecorder.isTypeSupported(m));ok('Formatos de vídeo/áudio suportados',sup.join(' | ')||'nenhum',sup.length>0);ok('MP4 nativo',sup.some(m=>/^video\/mp4/.test(m))?'sim':'não — vídeo sai em WebM',sup.some(m=>/^video\/mp4/.test(m)));ok('Formato escolhido para gravar',pickMime()||'—')}
+  let ds=[];try{const s=await navigator.mediaDevices.getUserMedia({audio:true,video:true});ds=await listarDispositivos();
+    const vt=s.getVideoTracks()[0];if(vt&&vt.getCapabilities){const c=vt.getCapabilities();ok('Câmera atual: limites',`até ${c.width?c.width.max:'?'}×${c.height?c.height.max:'?'}, até ${c.frameRate?Math.round(c.frameRate.max):'?'} fps`)}
+    s.getTracks().forEach(t=>t.stop())}catch(e){ok('Permissões',e.name+': '+e.message,false);try{ds=await listarDispositivos()}catch(x){}}
+  const ai=ds.filter(d=>d.kind==='audioinput'),vi=ds.filter(d=>d.kind==='videoinput'),ao=ds.filter(d=>d.kind==='audiooutput');
+  ok('Entradas de áudio',ai.map(d=>(d.label||'(sem nome)')+(ehUSB(d.label)?' [USB]':'')).join(' | ')||'nenhuma',ai.length>0);
+  ok('Mesa/interface USB detectada',ai.some(d=>ehUSB(d.label))?'sim':'não aparece na lista (pode estar como "padrão")',ai.some(d=>ehUSB(d.label)));
+  ok('Câmeras',vi.map(d=>d.label||'(sem nome)').join(' | ')||'nenhuma',vi.length>0);
+  if(ao.length)ok('Saídas de áudio',ao.map(d=>d.label||'(sem nome)').join(' | '));
+  const log=LS.get('mls360_devlog',[]);if(log.length)ok('Últimas conexões/desconexões',log.slice(-3).map(x=>fdata(x.t)+': '+x.ins.join(', ')).join(' / '));
+  return{quando:Date.now(),linhas:L};
+}
+async function gerarRelatorio(){
+  const d=LS.get('mls360_diag',null),f=LS.get('mls360_fonte',null),t=LS.get('mls360_testes',{}),ms=(await all('meta')).sort((a,b)=>a.criado-b.criado);
+  const l=[`RELATÓRIO — MUSIC LIVE STUDIO 360° (nome provisório) · versão ${VERSAO}`,`Gerado em ${fdata(Date.now())}`,''];
+  l.push('1. DIAGNÓSTICO AUTOMÁTICO'+(d?' ('+fdata(d.quando)+')':''));if(d)d.linhas.forEach(([k,v,ok])=>l.push(`- ${k}: ${v}${ok===true?' [ok]':ok===false?' [não]':''}`));else l.push('- Não executado');
+  l.push('','2. TESTE DA FONTE DE ÁUDIO'+(f?' ('+fdata(f.quando)+')':''));
+  if(f)l.push(`- Fonte: ${f.fonte}${f.usb?' (USB)':''}`,`- Taxa: ${f.sr||'?'} Hz · canais: ${f.ch||'?'}`,`- ${f.proc}`,`- Ruído de fundo: ${f.ruido} dBFS · sinal: ${f.sinal} dBFS · pico: ${f.pico} dBFS · S/R: ${f.snr} dB`,`- Latência de entrada: ${f.lat} ms · saída: ${f.olat} ms`);else l.push('- Não executado');
+  l.push('','3. TESTES A–H (marcados pelo usuário)');TESTES.forEach(([k,n])=>{const r=t[k]||{};l.push(`- ${k}. ${n}: ${r.s||'Não feito'}${r.o?' — '+r.o:''}`)});
+  l.push('','4. GRAVAÇÕES NESTE APARELHO');if(!ms.length)l.push('- Nenhuma');
+  ms.forEach(m=>l.push(`- ${m.nome} | ${m.tipo} | ${m.formato} | ${fdur(m.duracao)} gravado / ${m.duracaoReal?fdur(m.duracaoReal)+' no arquivo':'duração do arquivo não conferida'} | ${fsize(m.tamanho)}${m.sr?' | '+m.sr+' Hz':''}${m.bits?' '+m.bits+' bits':''}${m.res?' | '+m.res+(m.fps?' '+m.fps+'fps':''):''}${m.codec?' | codec '+m.codec:''} | ${m.status} | conferência: ${m.verif||'—'}${m.verifMsg?' ('+m.verifMsg+')':''}${m.fonte?' | fonte: '+m.fonte:''}`));
+  const pares=ms.filter(m=>m.tipo==='video'&&m.par);if(pares.length){l.push('','5. SINCRONIA (vídeo × WAV master)');pares.forEach(v=>{const a=ms.find(x=>x.id===v.par);if(a&&v.duracaoReal&&a.duracaoReal)l.push(`- ${v.nome}: diferença de duração ${((v.duracaoReal-a.duracaoReal)*1000).toFixed(0)} ms (vídeo ${v.duracaoReal.toFixed(2)} s × WAV ${a.duracaoReal.toFixed(2)} s)`)})}
+  return l.join('\n');
+}
+
+/* ============ início ============ */
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'&&!REC)fechar()});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+view=(location.hash||'#inicio').slice(1);if(!V[view])view='inicio';
+render();
+recuperar().catch(e=>console.error(e));
+}
+</script>
+</body>
+</html>
